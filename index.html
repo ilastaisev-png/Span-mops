@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Сапсан Мопс">
+<title>Сапсан Мопс</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;margin:0;padding:0}
+body{background:#0f172a;color:#fff;font-family:-apple-system,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+.top{position:fixed;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;z-index:10;pointer-events:none}
+.box{background:rgba(15,23,42,.86);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 11px;pointer-events:auto}
+.brd{flex:1;max-width:320px;border-color:#38bdf8}
+.ttl{font-size:10px;color:#38bdf8;font-weight:700;text-transform:uppercase;margin-bottom:3px}
+.row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.bar{width:100%;height:7px;background:#334155;border-radius:9px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:linear-gradient(90deg,#ef4444,#22c55e);width:100%}
+.sub{position:fixed;top:calc(env(safe-area-inset-top,10px) + 88px);left:10px;right:10px;display:flex;flex-wrap:wrap;gap:5px;z-index:10;pointer-events:none}
+.btn{pointer-events:auto;background:rgba(30,41,59,.92);color:#e2e8f0;border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:6px 9px;font-size:11px;font-weight:600}
+.btn.on{background:#2563eb;border-color:#60a5fa;color:#fff}
+.bot{position:fixed;bottom:calc(env(safe-area-inset-bottom,12px) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;z-index:10;pointer-events:none}
+.pad{display:flex;gap:10px;pointer-events:auto}
+.cir{width:60px;height:60px;border-radius:50%;background:rgba(30,41,59,.9);border:2px solid rgba(255,255,255,.25);color:#fff;font-size:22px}
+.main{pointer-events:auto;padding:14px 20px;border-radius:15px;border:none;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a)}
+.main.red{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.main:disabled{opacity:.45;background:#475569}
+.lev{pointer-events:auto;background:rgba(15,23,42,.92);border:1px solid rgba(255,255,255,.2);border-radius:13px;padding:7px 11px;text-align:center}
+input[type=range]{-webkit-appearance:none;width:125px;height:26px;background:#1e293b;border-radius:7px;border:1px solid #475569}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:32px;border-radius:6px;background:#f59e0b;border:2px solid #fff}
+.mod{position:fixed;inset:0;background:rgba(2,6,23,.85);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.mod.open{display:flex}
+.card{background:#1e293b;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center}
+.item{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:9px 11px;border-radius:11px;margin-top:9px;font-size:13px}
+.tst{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:11px 18px;border-radius:13px;font-weight:700;font-size:14px;z-index:25;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<div class="top">
+  <div class="box brd"><div class="ttl">Табло рейсов • Вокзал</div><div id="sch"></div></div>
+  <div class="box" style="text-align:right;min-width:115px">
+    <div style="font-size:13px;font-weight:700">🦴 <span id="cn">0</span> | <span id="ds">0</span> м</div>
+    <div style="font-size:12px;color:#38bdf8;font-weight:700"><span id="sp">0</span> км/ч</div>
+    <div style="font-size:10px;color:#94a3b8">Хватка</div>
+    <div class="bar"><div class="fill" id="gb"></div></div>
+  </div>
+</div>
+<div class="sub">
+  <button class="btn" id="shBtn">🛒 Магазин</button>
+  <button class="btn" id="cmBtn">🎥 Сбоку</button>
+  <button class="btn" id="snBtn">🔊 Звук</button>
+  <button class="btn spt on" data-s="coupler" style="display:none">🔗 Межвагонка</button>
+  <button class="btn spt" data-s="roof" style="display:none">⬆️ Крыша</button>
+  <button class="btn spt" data-s="cab" style="display:none">🪟 Кабина</button>
+  <button class="btn spt" data-s="panto" style="display:none">⚡ Пантограф</button>
+</div>
+<div class="tst" id="tst"></div>
+<div class="bot">
+  <div class="pad" id="pad"><button class="cir" id="lB">◀</button><button class="cir" id="rB">▶</button></div>
+  <div class="lev" id="levBox" style="display:none"><div style="font-size:10px;color:#94a3b8;margin-bottom:3px;font-weight:700" id="lTxt">ХОД 0</div><input type="range" min="-2" max="4" value="0" id="lev"></div>
+  <button class="main" id="act" disabled>ЖДЁМ ПОЕЗД...</button>
+</div>
+<div class="mod" id="mod"><div class="card">
+  <h3>Улучшения Мопса</h3><p style="font-size:12px;color:#94a3b8">Косточки: <b id="sCn" style="color:#facc15">0</b></p>
+  <div class="item"><span>👟 Кроссовки (Ур.<b id="u1">1</b>)</span><button class="btn on" id="b1">15 🦴</button></div>
+  <div class="item"><span>🧤 Перчатки (Ур.<b id="u2">1</b>)</span><button class="btn on" id="b2">20 🦴</button></div>
+  <div class="item"><span>🥩 Выносливость (Ур.<b id="u3">1</b>)</span><button class="btn on" id="b3">25 🦴</button></div>
+  <button class="main" id="clMod" style="width:100%;margin-top:14px">Закрыть</button>
+</div></div>
+<script>
+const c=document.getElementById('g'),x=c.getContext('2d');let W,H;
+function rsz(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',rsz);rsz();
+let ac=null,snd=1;
+function tone(f,t,d,v=.12){if(!snd)return;if(!ac)ac=new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+const bark=()=>{tone(320,'sawtooth',.12,.15);setTimeout(()=>tone(240,'sawtooth',.14,.15),90)},horn=()=>{tone(185,'sawtooth',.6,.15);tone(233,'sawtooth',.6,.12)},spk=()=>tone(900+Math.random()*800,'square',.08,.08);
+const TR=[{n:'Сапсан ЭВС1',m:250,b:'#f8fafc',s1:'#dc2626',s2:'#1d4ed8'},{n:'Ласточка ЭС2Г',m:160,b:'#e2e8f0',s1:'#dc2626',s2:'#991b1b'},{n:'Иволга ЭГЭ2Тв',m:140,b:'#ffffff',s1:'#ef4444',s2:'#0f172a'},{n:'Стриж Talgo',m:200,b:'#cbd5e1',s1:'#2563eb',s2:'#dc2626'},{n:'Фирменный №002',m:120,b:'#1e3a8a',s1:'#facc15',s2:'#ef4444'}];
+let sv={};try{sv=JSON.parse(localStorage.getItem('smSave')||'{}')}catch(e){}
+let S={md:'st',cn:sv.cn??20,ds:sv.ds??0,nx:(sv.ds??0)+1200,sp:0,th:0,gr:100,mgr:100+((sv.up?.s??1)-1)*30,cm:0,spt:'coupler',pa:0,pk:new Array(),up:sv.up??{v:1,g:1,s:1},sc:new Array(0,1,2,3),ph:'ap',tx:W+200,dw:18,pg:{x:180,d:1,f:0},gd:new Array({x:W*.55,d:-1,a:0,v:1.4},{x:W*.85,d:-1,a:0,v:1.5}),k:{l:0,r:0},bg:0};S.gr=S.mgr;
+function save(){try{localStorage.setItem('smSave',JSON.stringify({cn:S.cn,ds:Math.floor(S.ds),up:S.up}))}catch(e){}}
+function msg(t){let e=document.getElementById('tst');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2000)}
+function rSch(){let l=document.getElementById('sch');l.innerHTML='';S.sc.forEach((id,i)=>{let t=TR[id],st=i===0?(S.ph==='st'?'<b style="color:#4ade80">НА ПУТИ</b>':'<span style="color:#facc15">ПРИБЫВАЕТ</span>'):`через ${i*2} м`;l.innerHTML+=`<div class="row"><b>${t.n}</b><span>${st}</span></div>`})}rSch();
+['lB','rB'].forEach((id,i)=>{let b=document.getElementById(id),k=i?'r':'l';b.onpointerdown=()=>S.k[k]=1;b.onpointerup=b.onpointerleave=()=>S.k[k]=0});
+document.getElementById('snBtn').onclick=e=>{snd^=1;e.target.textContent=snd?'🔊 Звук':'🔇 Без зв.'};
+document.getElementById('cmBtn').onclick=e=>{S.cm^=1;e.target.textContent=S.cm?'👁️ От 1 лица':'🎥 Сбоку'};
+document.querySelectorAll('.spt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.spt').forEach(i=>i.classList.remove('on'));b.classList.add('on');S.spt=b.dataset.s;bark();if(S.spt==='panto'){S.pa=.45;spk();msg('⚡ Мопс качает пантограф!')}});
+const lev=document.getElementById('lev'),act=document.getElementById('act');
+lev.oninput=()=>{S.th=+lev.value;document.getElementById('lTxt').textContent={'-2':'ЭКСТР. ТОРМОЗ','-1':'ТОРМОЗ','0':'ВЫБЕГ (0)','1':'ХОД 1','2':'ХОД 2','3':'ХОД 3','4':'ПОЛНЫЙ ХОД'}[S.th]};
+act.onclick=()=>{if(S.md==='st'){if(S.ph==='ap')return;if(S.pg.x>=S.tx-40&&S.pg.x<=S.tx+680){S.gd.forEach(g=>g.a=1);bark();S.md='rd';S.th=2;lev.value=2;document.getElementById('lTxt').textContent='ХОД 2';S.nx=S.ds+1500;ui(1);msg('🐾 Зацепился! Управляй рычагом!')}else msg('Подойди ближе к вагону!')}else{if(S.sp<=25)end(1);else{S.gr-=25;bark();msg('⚠️ Быстро! Сбрось скорость до 25 км/ч!')}}};
+function ui(r){document.getElementById('pad').style.display=r?'none':'flex';document.getElementById('levBox').style.display=r?'block':'none';document.querySelectorAll('.spt').forEach(b=>b.style.display=r?'inline-block':'none');act.textContent=r?'⬇️ СПРЫГНУТЬ':'ЖДЁМ ПОЕЗД...';act.className=r?'main red':'main';act.disabled=!r}
+function end(ok){S.md='st';S.sp=0;S.th=0;lev.value=0;S.gr=S.mgr;S.pg.x=160;S.ph='ap';S.tx=W+250;S.dw=18;S.sc.shift();S.sc.push(Math.floor(Math.random()*TR.length));rSch();S.gd=new Array({x:W*.55,d:-1,a:0,v:1.4},{x:W*.85,d:-1,a:0,v:1.5});ui(0);if(ok){S.cn+=15;msg('🎉 Станция пройдена! +15 🦴')}else msg('😵 Поймали или разжал лапы!');save()}
+document.getElementById('shBtn').onclick=()=>{document.getElementById('sCn').textContent=S.cn;document.getElementById('mod').classList.add('open')};
