@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Сапсан Мопс">
+<title>Сапсан Мопс — Зацеп</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body { background: #0f172a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .top-hud {
+    position: fixed; top: env(safe-area-inset-top, 10px); left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; z-index: 10; pointer-events: none;
+  }
+  .panel {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 14px; padding: 8px 12px; pointer-events: auto;
+  }
+  .board { flex: 1; max-width: 340px; border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+  .board-title { font-size: 10px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-weight: 700; }
+  .board-row { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .board-row:last-child { border-bottom: none; }
+  .status-arriving { color: #4ade80; font-weight: bold; }
+  .status-soon { color: #facc15; }
+  .stats { text-align: right; min-width: 120px; }
+  .stat-line { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .bar-wrap { width: 100%; height: 8px; background: #334155; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); width: 100%; transition: width 0.1s; }
+  .sub-controls {
+    position: fixed; top: calc(env(safe-area-inset-top, 10px) + 92px); left: 10px; right: 10px;
+    display: flex; flex-wrap: wrap; gap: 6px; z-index: 10; pointer-events: none;
+  }
+  .chip-btn {
+    pointer-events: auto; background: rgba(30, 41, 59, 0.9); color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 6px 10px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+  .bottom-hud {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 12px) + 8px); left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none;
+  }
+  .move-pad { display: flex; gap: 10px; pointer-events: auto; }
+  .btn-circle {
+    width: 62px; height: 62px; border-radius: 50%; background: rgba(30, 41, 59, 0.88);
+    border: 2px solid rgba(255,255,255,0.25); color: #fff; font-size: 24px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .btn-circle:active { background: #3b82f6; transform: scale(0.94); }
+  .action-box { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; }
+  .btn-main {
+    padding: 14px 22px; border-radius: 16px; border: none; font-size: 15px; font-weight: 800;
+    color: #fff; background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 0 4px 16px rgba(34, 197, 94, 0.45); cursor: pointer;
+  }
+  .btn-main:active { transform: scale(0.95); }
+  .btn-main.danger { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45); }
+  .btn-main:disabled { opacity: 0.4; background: #475569; box-shadow: none; }
+  .lever-box {
+    pointer-events: auto; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center;
+  }
+  .lever-label { font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 700; }
+  input[type=range].train-lever {
+    -webkit-appearance: none; width: 130px; height: 28px; background: #1e293b; border-radius: 8px; outline: none; border: 1px solid #475569;
+  }
+  input[type=range].train-lever::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 26px; height: 34px; border-radius: 6px;
+    background: linear-gradient(180deg, #f59e0b, #d97706); border: 2px solid #fff; cursor: pointer;
+  }
+  .modal {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px;
+    padding: 20px; width: 100%; max-width: 360px; text-align: center;
+  }
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0f172a; padding: 10px 12px; border-radius: 12px; margin-top: 10px;
+  }
+  .toast {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8; padding: 12px 20px;
+    border-radius: 14px; font-weight: 700; font-size: 15px; z-index: 25; pointer-events: none;
+    opacity: 0; transition: opacity 0.25s; text-align: center;
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="top-hud">
+  <div class="panel board">
+    <div class="board-title">Табло рейсов • Станция</div>
+    <div id="scheduleList"></div>
+  </div>
+  <div class="panel stats">
+    <div class="stat-line">🦴 <span id="coinsVal">0</span> | <span id="distVal">0</span> м</div>
+    <div class="stat-line" style="font-size:12px;color:#38bdf8;"><span id="speedVal">0</span> км/ч</div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:2px;">Хватка мопса</div>
+    <div class="bar-wrap"><div class="bar-fill" id="gripBar"></div></div>
+  </div>
+</div>
+<div class="sub-controls">
+  <button class="chip-btn" id="shopOpenBtn">🛒 Улучшения</button>
+  <button class="chip-btn" id="camBtn">🎥 Вид: Сбоку</button>
+  <button class="chip-btn" id="soundBtn">🔊 Звук: ВКЛ</button>
+  <button class="chip-btn spot-btn active" data-spot="coupler" style="display:none;">🔗 Межвагонка</button>
+  <button class="chip-btn spot-btn" data-spot="roof" style="display:none;">⬆️ Крыша</button>
+  <button class="chip-btn spot-btn" data-spot="cab" style="display:none;">🪟 Лобовое</button>
+  <button class="chip-btn spot-btn" data-spot="pantograph" style="display:none;">⚡ Пантограф</button>
+</div>
+<div class="toast" id="toast"></div>
+<div class="bottom-hud">
+  <div class="move-pad" id="platformControls">
+    <button class="btn-circle" id="leftBtn">◀</button>
+    <button class="btn-circle" id="rightBtn">▶</button>
+  </div>
+  <div class="lever-box" id="leverControls" style="display:none;">
+    <div class="lever-label">КОНТРОЛЛЕР: <span id="leverStateText">ВЫБЕГ (0)</span></div>
+    <input type="range" min="-2" max="4" value="0" step="1" class="train-lever" id="throttleLever">
+    <div style="display:flex;justify-content:space-between;width:100%;font-size:9px;color:#94a3b8;margin-top:2px;">
+      <span>ТОРМОЗ</span><span>0</span><span>ТЯГА MAX</span>
+    </div>
+  </div>
+  <div class="action-box">
+    <button class="btn-main" id="actionBtn" disabled>ЖДЁМ ПОЕЗД...</button>
+  </div>
+</div>
+<div class="modal" id="shopModal">
+  <div class="modal-card">
+    <h3 style="margin-bottom:4px;">Магазин для Мопса</h3>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Косточки: <b id="shopCoins" style="color:#facc15;">0</b></p>
+    <div class="shop-item">
+      <div style="text-align:left;">
+        <div style="font-weight:700;font-size:14px;">👟 Кроссовки</div>
+        <div style="font-size:11px;color:#94a3b8;">Быстрый бег от охраны (Ур. <span id="lvlSpeed">1</span>)</div>
+      </div>
+      <button class="chip-btn active" id="buySpeed">15 🦴</button>
+    </div>
+    <div class="shop-item">
+      <div style="text-align:left;">
+        <div style="font-weight:700;font-size:14px;">🧤 Перчатки с липучкой</div>
+        <div style="font-size:11px;color:#94a3b8;">Крепче хватка на скорости (Ур. <span id="lvlGrip">1</span>)</div>
+      </div>
+      <button class="chip-btn active" id="buyGrip">20 🦴</button>
+    </div>
+    <div class="shop-item">
+      <div style="text-align:left;">
+        <div style="font-weight:700;font-size:14px;">🥩 Стейк выносливости</div>
+        <div style="font-size:11px;color:#94a3b8;">Больше запас сил (Ур. <span id="lvlStamina">1</span>)</div>
+      </div>
+      <button class="chip-btn active" id="buyStamina">25 🦴</button>
+    </div>
+    <button class="btn-main" id="shopCloseBtn" style="width:100%;margin-top:16px;">Закрыть</button>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+let audioCtx = null;
+let soundOn = true;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, type, dur, vol = 0.12) {
+  if (!soundOn) return;
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
